@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Squareprint · Custom square photo prints</title>
+<meta name="description" content="Crop photos into squares and download a 300 DPI print sheet. Choose your photo and paper sizes in millimeters or inches.">
+<script>
+  (() => {
+    const param = new URLSearchParams(window.location.search).get("scoutTheme");
+    const theme =
+      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #919191;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #474747;
+  --cp-border-strong: #5f5f5f;
+  --cp-text: #dedede;
+  --cp-text-muted: #919191;
+  --cp-text-soft: #b0b0b0;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0; color: var(--cp-text); background: var(--cp-bg);
+  font: 15px/1.45 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; accent-color: var(--cp-accent) }
+button, .row, .group, label { display: flex; align-items: center }
+button {
+  justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px;
+  font-size: 14px; font-weight: 600; background: none; border: 1px solid transparent;
+  border-radius: 10px; cursor: pointer; transition: background .15s, color .15s;
+}
+button:enabled:hover { background: var(--cp-surface-soft); color: var(--cp-accent) }
+:focus-visible { outline: 3px solid var(--cp-accent); outline-offset: 3px }
+button:disabled, fieldset:disabled { opacity: .52; cursor: default }
+fieldset:disabled button { opacity: 1 }
+.primary { background: var(--cp-accent); color: var(--cp-accent-fg); padding: 0 22px; min-height: 44px }
+.primary:enabled:hover { background: var(--cp-accent-hover); color: var(--cp-accent-fg) }
+.icon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.square { padding: 0; width: 36px; flex: none }
+.row { justify-content: space-between; gap: 12px }
+.group { gap: 8px }
+.muted { color: var(--cp-text-muted); font-size: 13px }
+.wrap { width: min(1160px, 94%); margin-inline: auto }
+header { border-bottom: 1px solid var(--cp-border); background: var(--cp-bg-elevated) }
+header .wrap { min-height: 76px }
+h1, h2, h3, p, figure { margin: 0 }
+h1 { font-size: 23px; letter-spacing: -.9px; line-height: 1.1 }
+.logo { width: 36px; height: 36px; color: var(--cp-accent) }
+.subtitle { border-left: 1px solid var(--cp-border); margin-left: 10px; padding-left: 18px;
+  color: var(--cp-text-muted); font-size: 15px }
+#guideButton { border-color: var(--cp-border); background: var(--cp-surface); margin-left: 16px }
+#guideButton:hover { border-color: var(--cp-accent) }
+main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(370px, 1fr);
+  gap: 20px 24px; padding-block: 24px }
+.intro, .sizes { grid-column: 1 / -1 }
+.intro { color: var(--cp-text-muted); font-size: 16px; text-wrap: pretty }
+.card.sizes { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 16px 32px; padding: 16px 24px }
+.measurement { gap: 12px; min-width: 0 }
+.measurement input, .measurement select { height: 38px; border-radius: 8px; font-size: 15px;
+  border: 1px solid var(--cp-border); background: var(--cp-bg-elevated); padding: 0 8px; min-width: 0 }
+.measurement input { width: 96px; text-align: right }
+.measurement select { cursor: pointer; font-weight: 600 }
+.measurement .group { min-width: 0 }
+#defaults { color: var(--cp-accent); margin-left: auto; font-size: 13px }
+#fitError { width: 100% }
+.card, dialog { background: var(--cp-surface); color: var(--cp-text); border-radius: 16px;
+  border: 1px solid var(--cp-border); min-width: 0; padding: 24px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cp-text) 9%, transparent) }
+.card { display: flex; flex-direction: column; gap: 20px }
+h2 { font-size: 20px; letter-spacing: -.55px; line-height: 1.2; font-weight: 650 }
+.heading { min-height: 40px }
+.segmented { background: var(--cp-surface-soft); padding: 4px; border-radius: 12px; gap: 2px }
+.segmented button { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px;
+  color: var(--cp-text-muted) }
+.segmented button[aria-pressed=true] { background: var(--cp-surface); color: var(--cp-accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--cp-text) 16%, transparent) }
+.segmented .icon { width: 17px }
+#slots, .quantity { flex-wrap: wrap; gap: 8px }
+#slots button { border: 1px solid var(--cp-border); color: var(--cp-text-muted) }
+#slots input, #quantity { width: 76px; min-width: 0; height: 36px; padding: 0 8px; font-size: 14px;
+  border: 1px solid var(--cp-border); border-radius: 8px; background: var(--cp-bg-elevated) }
+#quantity::placeholder { color: var(--cp-text-muted); opacity: 1 }
+#fill { font-size: 13px; color: var(--cp-accent); padding: 0 8px }
+#countInfo { margin-top: 4px }
+#filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#stage {
+  position: relative; display: grid; place-items: center; flex: 1; min-height: 388px;
+  border-radius: 12px; background-color: var(--cp-bg-elevated); overflow: hidden;
+  background-image: radial-gradient(color-mix(in srgb, var(--cp-border-strong) 30%, transparent) .8px, transparent .95px);
+  background-size: 16px 16px; background-position: center;
+  box-shadow: inset 0 0 0 1px var(--cp-border);
+}
+#stage.drag { outline: 2px solid var(--cp-accent); outline-offset: -2px }
+#stage.drag::after { position: absolute; inset: 0; content: ''; background: var(--cp-highlight); pointer-events: none }
+#empty { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: absolute; inset: 0; text-align: center; isolation: isolate; cursor: pointer; container-type: size }
+.frame { position: absolute; width: min(88cqw, 84cqh); aspect-ratio: 1; z-index: -1;
+  background: var(--cp-panel); border: 1px dashed var(--cp-border-strong) }
+.frame i { position: absolute; width: 20px; height: 20px; border: solid var(--cp-accent); border-width: 2px 0 0 2px }
+.frame i:nth-child(1) { top: -1px; left: -1px }
+.frame i:nth-child(2) { top: -1px; right: -1px; transform: rotate(90deg) }
+.frame i:nth-child(3) { bottom: -1px; right: -1px; transform: rotate(180deg) }
+.frame i:nth-child(4) { bottom: -1px; left: -1px; transform: rotate(270deg) }
+.art { width: min(178px, 40cqw, 37cqh); color: var(--cp-accent); margin-bottom: 12px }
+h3 { font-size: 21px; letter-spacing: -.6px; font-weight: 650 }
+#formats { margin: 4px 0 20px }
+#crop, #loading { position: absolute; inset: 0; width: 100%; height: 100% }
+#crop { touch-action: none; cursor: grab; outline-offset: -3px }
+#crop:active { cursor: grabbing }
+#loading { display: grid; place-items: center; color: var(--cp-accent); background: var(--cp-panel-strong); font-weight: 600 }
+#fileBar { margin-block: -8px; font-size: 13px }
+#fileBar button { flex: none; font-size: 13px; min-height: 32px; color: var(--cp-accent) }
+#dimensions { white-space: nowrap }
+#hint { text-align: center; margin-top: -8px }
+fieldset { padding: 0; margin: 0; border: none; min-width: 0 }
+.zoom { flex: 1; min-width: 0; gap: 4px }
+.zoom button { width: 30px }
+#zoomValue { min-width: 46px; font-size: 13px; text-align: center }
+.tools { gap: 0; margin-left: 4px; padding-left: 12px; border-left: 1px solid var(--cp-border) }
+.tools button { padding: 0 8px; font-size: 13px }
+input[type=range] {
+  appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; margin: 0; height: 24px;
+  background: linear-gradient(to right,var(--cp-accent) var(--fill),var(--cp-border) var(--fill)) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+input[type=range]:disabled { cursor: default }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--cp-accent); border: 2px solid var(--cp-surface); box-shadow: 0 0 0 1px var(--cp-accent) }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%;
+  background: var(--cp-accent); border: 2px solid var(--cp-surface); box-shadow: 0 0 0 1px var(--cp-accent) }
+.proof { background: var(--cp-surface-soft); padding: 22px; border: 1px solid var(--cp-border);
+  border-radius: 12px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center }
+#sheet { width: auto; max-width: 100%; height: auto; max-height: 320px; display: block;
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--cp-text) 18%, transparent) }
+#sheet.chooseSlot { cursor: pointer }
+#expand { border: 1px solid var(--cp-border); color: var(--cp-text-muted) }
+figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px;
+  font-size: 13px; color: var(--cp-text-muted); margin-top: 12px }
+figcaption i { width: 3px; height: 3px; background: var(--cp-border-strong); border-radius: 50% }
+.settings { padding-top: 18px; margin-top: auto; border-top: 1px solid var(--cp-border) }
+label { font-size: 14px; font-weight: 600; cursor: pointer }
+#help { width: 24px; min-height: 28px; color: var(--cp-text-soft) }
+#help svg { width: 16px }
+.stepper { border: 1px solid var(--cp-border); border-radius: 10px; gap: 0 }
+.stepper button { min-height: 32px; width: 32px }
+.stepper svg { width: 16px }
+#scaleValue { text-align: center; min-width: 54px; font-weight: 600; font-size: 14px; color: var(--cp-accent) }
+#scale { display: block; margin-top: 8px }
+.limits { font-size: 12px; color: var(--cp-text-soft) }
+.switch { margin-top: 18px; min-height: 32px }
+#marks { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; margin: 0;
+  background: var(--cp-border-strong); border-radius: 16px; cursor: pointer; padding: 3px }
+#marks:checked { background: var(--cp-accent) }
+#marks::after { display: block; content: ''; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--cp-surface); transition: transform .15s }
+#marks:checked::after { transform: translateX(16px) }
+#save { width: 100%; min-height: 48px; font-size: 15px }
+.notice { font-size: 14px; padding: 12px; border-radius: 10px; background: var(--cp-accent-soft);
+  border-left: 3px solid var(--cp-warning); overflow-wrap: anywhere }
+.notice:empty { display: none }
+[role=alert] { border-color: var(--cp-danger) }
+dialog { width: min(94%, 480px); max-height: 94dvh; box-shadow: var(--cp-shadow); padding: 24px }
+dialog::backdrop { background: color-mix(in srgb,var(--cp-text) 35%, transparent) }
+dialog p { margin: 16px 0 4px; color: var(--cp-text-muted) }
+dialog strong { color: var(--cp-text) }
+#large { width: min(94%, 114vh); background: var(--cp-bg) }
+#large canvas { display: block; max-width: 100%; max-height: 74dvh; margin: 16px auto 0 }
+@media (max-width: 1030px) {
+  .wrap { width: 96% }
+  .card { padding: 16px; gap: 16px }
+  .card.sizes { padding: 16px; gap: 12px 20px }
+  .measurement { gap: 8px }
+  .measurement input { width: 82px }
+  main { gap: 16px; grid-template-columns: minmax(0, 1.45fr) minmax(350px, 1fr) }
+  .tools { padding-left: 4px; margin-left: 0 }
+  .tools button { padding: 0 5px }
+  .segmented button { padding: 0 8px }
+}
+@media (max-width: 850px) {
+  .wrap { width: min(94%, 660px) }
+  main { grid-template-columns: minmax(0, 1fr); padding-block: 16px }
+  header .wrap { min-height: 64px }
+  #privacy { display: none }
+  .measurement { flex: 1 1 100%; justify-content: space-between }
+  .measurement input { width: 94px }
+  #defaults { padding-inline: 0; min-height: 24px }
+  #stage { min-height: clamp(340px, 85vw, 480px) }
+}
+@media (max-width: 560px) {
+  .brand { display: grid; column-gap: 8px; grid-template-columns: auto 1fr; row-gap: 2px }
+  .logo { grid-row: span 2; width: 32px; height: 32px }
+  h1 { font-size: 19px }
+  .subtitle { padding: 0; margin: 0; border: 0; font-size: 12px }
+  #guideButton { margin: 0; font-size: 13px; padding: 0 8px }
+  .intro { font-size: 15px }
+  .measurement { flex-direction: column; align-items: stretch; gap: 4px }
+  .measurement input { width: 0; flex: 1 }
+  .measurement select { flex: none }
+  .editor .heading, fieldset.row { flex-direction: column; align-items: stretch }
+  .segmented button, .tools button { flex: 1 }
+  .segmented button { padding: 0 4px }
+  .tools { border: 0; padding: 0; gap: 8px }
+  .tools button { border: 1px solid var(--cp-border) }
+  .art { width: min(34cqw, 33cqh) }
+  h3 { font-size: 18px }
+  #formats { font-size: 12px; margin-bottom: 12px }
+  .proof { padding: 14px }
+  .settings .row { gap: 4px }
+  .stepper button { width: 26px }
+  .settings .group { gap: 0 }
+  figcaption { font-size: 12px; gap: 8px }
+  #dimensions { font-size: 12px }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/></symbol>
+</svg>
+<header>
+  <div class="wrap row">
+    <div class="brand group">
+      <svg class="logo" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <path d="M2 11V3h8m16 0h8v8m0 14v8h-8m-16 0H2v-8" stroke="currentColor" stroke-width="2.4"/>
+        <rect x="7" y="8" width="22" height="20" rx="3" fill="currentColor"/>
+        <circle cx="22.5" cy="14" r="2.5" fill="var(--cp-bg-elevated)"/>
+        <path d="m9 24 6-8 5 6 3-3 4 5Z" fill="var(--cp-bg-elevated)"/>
+      </svg>
+      <h1>Squareprint</h1><span class="subtitle">Square photo prints</span>
+    </div>
+    <div class="group">
+      <span id="privacy" class="muted group"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Photos stay on this device</span>
+      <button id="guideButton"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Print guide</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <p class="intro">Make one square print or fill a sheet with copies or different photos. Download a single JPEG to print at home or at a photo lab.</p>
+  <section class="card sizes" aria-label="Print sizes">
+    <div class="group measurement">
+      <label for="squareSize">Square side</label>
+      <div class="group">
+        <input type="number" id="squareSize" inputmode="decimal" min="0" step="any" value="68" required>
+        <select id="squareUnit" aria-label="Square units"><option value="mm">mm</option><option value="in">in</option></select>
+      </div>
+    </div>
+    <div class="group measurement">
+      <label for="paperWidth">Sheet (W × H)</label>
+      <div class="group">
+        <input type="number" id="paperWidth" aria-label="Sheet width" inputmode="decimal" min="0" step="any" value="6" required>
+        <span class="muted" aria-hidden="true">×</span>
+        <input type="number" id="paperHeight" aria-label="Sheet height" inputmode="decimal" min="0" step="any" value="4" required>
+        <select id="paperUnit" aria-label="Sheet units"><option value="in">in</option><option value="mm">mm</option></select>
+      </div>
+    </div>
+    <button id="defaults">Reset sizes</button>
+    <p class="notice" id="fitError" role="alert"></p>
+  </section>
+  <section class="card editor" aria-labelledby="editTitle">
+    <div class="heading row">
+      <h2 id="editTitle">Photo editor</h2>
+      <div class="segmented group" id="modes" role="group" aria-label="Photo layout">
+        <button id="same" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>Repeat photo</button>
+        <button id="different" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="8" height="14" rx="1.5"/><rect x="14" y="5" width="8" height="14" rx="1.5"/></svg>Different photos</button>
+      </div>
+    </div>
+    <div id="slots" class="row" role="group" aria-label="Choose photo to edit" hidden>
+      <div class="group">
+        <button class="square" id="previous" aria-label="Previous photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <label for="slot">Photo</label>
+        <input type="number" id="slot" min="1" step="1" value="1" inputmode="numeric">
+        <span class="muted" id="slotTotal"></span>
+        <button class="square" id="next" aria-label="Next photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <span class="muted" id="progress"></span>
+    </div>
+    <input type="file" id="picker" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+    <div id="fileBar" class="row" hidden>
+      <span id="filename"></span><span class="muted" id="dimensions"></span>
+      <button id="replace"><svg class="icon" aria-hidden="true"><use href="#upload"/></svg>Replace</button>
+    </div>
+    <div id="stage">
+      <canvas id="crop" hidden tabindex="0" aria-label="Photo crop. Drag or use arrow keys to pan. Scroll or pinch to zoom."></canvas>
+      <div id="empty">
+        <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <svg class="art" viewBox="0 0 192 136" aria-hidden="true">
+          <defs>
+            <path id="pine" d="M0 0 -5 11 -3 10 -8 19 -4 18 -10 28 -2 27 -2 32 2 32 2 27 10 28 4 18 8 19 3 10 5 11Z"/>
+          </defs>
+          <g transform="translate(28 22) rotate(-13 50 50)">
+            <rect x="1" y="4" width="102" height="104" rx="5" fill="var(--cp-border)" opacity=".55"/>
+            <rect width="102" height="104" rx="5" fill="var(--cp-surface)" stroke="var(--cp-border-strong)"/>
+            <path d="M8 8H94V92H8Z" fill="var(--cp-highlight)"/>
+            <path d="m8 65 29-34 57 55v6H8Z" fill="currentColor" opacity=".3"/>
+            <path d="m8 61 32 19 54-36v48H8Z" fill="currentColor" opacity=".75"/>
+          </g>
+          <g transform="translate(63 12) rotate(10 53 54)">
+            <rect x="-1" y="4" width="108" height="110" rx="5" fill="var(--cp-text)" opacity=".12"/>
+            <rect width="108" height="110" rx="5" fill="var(--cp-surface)" stroke="var(--cp-border-strong)"/>
+            <path d="M8 8H100V100H8Z" fill="var(--cp-highlight)"/>
+            <circle cx="71" cy="34" r="13" fill="currentColor" opacity=".85"/>
+            <path d="M8 61 36 31 68 64 89 48 100 57V100H8Z" fill="currentColor" opacity=".32"/>
+            <path d="m23 45 13-14 14 15-9-4-3 4-4-6Z" fill="var(--cp-surface)"/>
+            <path d="M8 77 28 60 53 71 88 51 100 61V100H8Z" fill="currentColor" opacity=".53"/>
+            <path d="M8 72Q23 69 43 81T100 76V100H8Z" fill="currentColor"/>
+            <g fill="currentColor"><use href="#pine" transform="translate(23 49) scale(.98)"/><use href="#pine" transform="translate(38 61) scale(.7)"/><use href="#pine" transform="translate(89 61) scale(.85)"/></g>
+            <path d="M8 87Q28 80 49 89T100 84V100H8Z" fill="var(--cp-text)" opacity=".32"/>
+          </g>
+        </svg>
+        <h3 id="dropTitle">Drop a photo here</h3>
+        <p id="formats" class="muted">JPG, PNG, WebP, HEIC or HEIF</p>
+        <button class="primary" id="browse"><svg class="icon" aria-hidden="true"><use href="#upload"/></svg>Choose photo</button>
+      </div>
+      <div id="loading" role="status" hidden>Opening photo…</div>
+    </div>
+    <p class="muted" id="hint" hidden>Drag to pan · Scroll or pinch to zoom</p>
+    <p id="error" class="notice" role="alert"></p>
+    <fieldset class="row" id="controls" disabled aria-label="Crop tools">
+      <div class="zoom group">
+        <button class="square" id="out" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="#lens"/></svg></button>
+        <input type="range" id="zoom" aria-label="Zoom" min="100" max="600" step="1" value="100">
+        <button class="square" id="in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#lens"/><path d="M10 7v6"/></svg></button>
+        <output id="zoomValue" for="zoom">100%</output>
+      </div>
+      <div class="group tools">
+        <button id="rotate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a10 10 0 0 1 17 0m0-5v5h-5"/><rect x="5" y="11" width="10" height="10" rx="1"/></svg>Rotate 90°</button>
+        <button id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>Reset crop</button>
+      </div>
+    </fieldset>
+  </section>
+  <section class="card" aria-labelledby="previewTitle">
+    <div class="heading row">
+      <h2 id="previewTitle">Sheet preview</h2>
+      <button class="square" id="expand" aria-label="Enlarge sheet preview" title="Enlarge preview">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+      </button>
+    </div>
+    <div>
+      <div class="row quantity">
+        <div class="group">
+          <label for="quantity">Print count</label>
+          <input id="quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Auto" aria-describedby="countInfo">
+        </div>
+        <button id="fill">Fill sheet</button>
+      </div>
+      <p id="countInfo" class="muted" role="status"></p>
+    </div>
+    <figure>
+      <div class="proof">
+        <canvas id="sheet" width="1800" height="1200" aria-label="Square prints on white paper"></canvas>
+        <p class="muted" id="noPreview" hidden>Adjust the print sizes to preview the sheet.</p>
+      </div>
+      <figcaption id="caption"><span id="sheetSize"></span><i></i><span id="pixels"></span><i></i>300 DPI</figcaption>
+    </figure>
+    <div class="settings">
+      <div class="row">
+        <div class="group">
+          <label for="scale">Scale compensation</label>
+          <button class="square" id="help" aria-label="How to calibrate the print" title="How to calibrate the print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg></button>
+        </div>
+        <div class="stepper group">
+          <button class="square" id="down" aria-label="Decrease scale"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+          <output id="scaleValue" for="scale">100%</output>
+          <button class="square" id="up" aria-label="Increase scale"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+        </div>
+      </div>
+      <input type="range" id="scale" min="90" max="105" step="0.5" value="100">
+      <div class="limits row"><span>90%</span><span id="size">68 × 68 mm</span><span>105%</span></div>
+      <label class="row switch" for="marks">Outer crop marks <input id="marks" type="checkbox" role="switch" checked></label>
+    </div>
+    <p class="notice" id="warning" role="status"></p>
+    <p class="notice" id="saveError" role="alert"></p>
+    <button id="save" class="primary" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Download JPEG</button>
+  </section>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="row"><h2 id="guideTitle">Print guide</h2><button class="square" aria-label="Close guide"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <p><strong>Choose your sizes.</strong> Enter the side of each square and the width and height of the paper. Auto fits as many whole squares as possible. Enter a smaller print count for fewer copies, or choose Fill sheet to return to Auto.</p>
+  <p><strong>Frame your photos.</strong> Repeat one crop or choose Different photos. Click a space in the preview to edit it. You can also drop several files at once, starting at the selected space and filling from left to right, top to bottom.</p>
+  <p><strong>Make a test print.</strong> Start at 100% with crop marks on. Choose paper that matches your sheet size. Print at actual size at home, or keep the full white border in the photo lab’s preview.</p>
+  <p><strong>Measure before cutting.</strong> Borderless printers can enlarge the sheet. Divide the target side by the measured side and multiply by 100. For example, if a 68 mm square measures 70 mm, set the scale to 97%. Download and print again.</p>
+  <p><strong>Trim along the marks.</strong> The gap between squares narrows from about 4 mm to zero if needed. Cut marks appear only where there’s room outside the photos. If a square touches the paper edge, check that your printer supports borderless printing.</p>
+  <p class="muted">Photos stay in your browser. If your browser can’t open HEIC or HEIF directly, it needs internet access to load the converter. Closing or refreshing clears the editor.</p>
+</dialog>
+<dialog id="large" aria-labelledby="largeTitle">
+  <div class="row"><h2 id="largeTitle">Sheet preview</h2><button class="square" aria-label="Close preview"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <canvas id="proof" aria-label="Enlarged print sheet"></canvas>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// Claim the 2D contexts before an embedded browser can initialize hidden canvases in another mode.
+function prepareCanvas(id) {
+  const canvas = $(id);
+  const context = canvas.getContext('2d');
+  if (context) return context;
+  const fresh = canvas.cloneNode(false);
+  const replacement = fresh.getContext('2d');
+  if (replacement) canvas.replaceWith(fresh);
+  return replacement;
+}
+const cropContext = prepareCanvas('crop'), sheetContext = prepareCanvas('sheet');
+const crop = $('crop'), sheet = $('sheet'), stage = $('stage'), picker = $('picker');
+const zoom = $('zoom'), scale = $('scale'), quantity = $('quantity');
+const dpi = 300, gap = 48, markExtent = 20;
+const squareUnit = $('squareUnit'), paperUnit = $('paperUnit');
+const unitsPerInch = unit => unit.value === 'mm' ? 25.4 : 1;
+// Store unrounded inches so switching units never changes the pixel geometry.
+const inches = {};
+for (const [unit, fields] of [[squareUnit, ['squareSize']], [paperUnit, ['paperWidth', 'paperHeight']]]) {
+  for (const id of fields) {
+    const input = $(id);
+    inches[id] = input.valueAsNumber / unitsPerInch(unit);
+    input.oninput = () => {
+      inches[id] = input.valueAsNumber / unitsPerInch(unit);
+      refresh();
+    };
+  }
+  unit.onchange = () => {
+    for (const id of fields) {
+      const value = inches[id] * unitsPerInch(unit);
+      $(id).value = Number.isFinite(value) ? +value.toFixed(unit.value === 'mm' ? 3 : 5) : '';
+    }
+    refresh();
+  };
+}
+$('defaults').onclick = () => {
+  quantity.value = '';
+  squareUnit.value = 'mm';
+  paperUnit.value = 'in';
+  for (const id of Object.keys(inches)) {
+    $(id).value = $(id).defaultValue;
+    $(id).oninput();
+  }
+};
+const photos = [];
+const pointers = new Map();
+let different = false, active = 0, loading = false, saving = false, frameRequest = 0;
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+const cropPixels = photo => Math.min(photo.image.naturalWidth, photo.image.naturalHeight) / photo.zoom;
+function ready(plan = layout()) {
+  if (!sheetContext || sheetContext.isContextLost?.() || loading || saving || plan.error) return false;
+  for (let i = 0; i < (different ? plan.count : 1); i++) {
+    if (!photos[i]) return false;
+  }
+  return true;
+}
+
+function gridAxis(length, side, cells) {
+  const spare = length - cells * side;
+  const space = cells === 1 ? 0 : Math.min(gap, Math.floor(spare / (cells - 1)));
+  const start = Math.floor((spare - (cells - 1) * space) / 2);
+  return {start, space, step: side + space};
+}
+
+function layout() {
+  const width = Math.round(inches.paperWidth * dpi);
+  const height = Math.round(inches.paperHeight * dpi);
+  const nominal = Math.round(inches.squareSize * dpi);
+  const scaledInches = inches.squareSize * scale.valueAsNumber / 100;
+  const target = Math.round(nominal * scale.valueAsNumber / 100);
+  const result = {width, height, nominal, count: 0, capacity: 0};
+  if (![width, height, target].every(n => Number.isFinite(n) && n >= 1)) {
+    result.error = 'Enter a positive size for the square, sheet width and sheet height.';
+  } else if (width * height > 16777216 || Math.max(width, height) > 16384) {
+    result.error = 'Choose a smaller sheet. At 300 DPI the limit is 16 megapixels and 16,384 pixels per edge.';
+  }
+  if (result.error) return result;
+  // Count in physical units first: two 50 mm squares fit 100 mm even though 2 × 591 px exceeds 1181 px.
+  const maxCols = Math.floor(inches.paperWidth / scaledInches + 1e-9);
+  const maxRows = Math.floor(inches.paperHeight / scaledInches + 1e-9);
+  const capacity = maxCols * maxRows;
+  result.capacity = capacity;
+  if (!capacity) {
+    result.error = 'One square is larger than the sheet. Reduce the square size or scale, or enlarge the sheet.';
+    return result;
+  }
+  const count = quantity.value === '' ? capacity : quantity.valueAsNumber;
+  if (quantity.validity.badInput || !Number.isInteger(count) || count < 1 || count > capacity) {
+    result.error = `Enter a whole print count from 1 to ${capacity}, or choose Fill sheet.`;
+    return result;
+  }
+  if (count > 10000) {
+    result.error = 'This layout exceeds 10,000 prints. Enter a smaller count or increase the square size.';
+    return result;
+  }
+  // Use the long edge first, then remove any unused rows or columns.
+  const short = Math.ceil(count / Math.max(maxCols, maxRows));
+  const long = Math.ceil(count / short);
+  const [cols, rows] = width >= height ? [long, short] : [short, long];
+  const side = Math.min(target, Math.floor(width / cols), Math.floor(height / rows));
+  if (!side) {
+    result.error = 'Increase the square size to at least one pixel at 300 DPI.';
+    return result;
+  }
+  const horizontal = gridAxis(width, side, cols), vertical = gridAxis(height, side, rows);
+  const positions = Array.from({length: count}, (_, index) => ({
+    x: horizontal.start + index % cols * horizontal.step,
+    y: vertical.start + Math.floor(index / cols) * vertical.step
+  }));
+  return {...result, count, side, cols, rows, horizontal, vertical, positions};
+}
+
+// Pan is measured in crop widths, independent of screen size and pixel ratio.
+function constrain(photo) {
+  const {naturalWidth: w, naturalHeight: h} = photo.image;
+  const rotated = photo.turns % 2;
+  const maxX = Math.max(0, ((rotated ? h : w) / cropPixels(photo) - 1) / 2);
+  const maxY = Math.max(0, ((rotated ? w : h) / cropPixels(photo) - 1) / 2);
+  photo.x = clamp(photo.x, -maxX, maxX);
+  photo.y = clamp(photo.y, -maxY, maxY);
+}
+
+function paintPhoto(ctx, photo, cx, cy, side) {
+  const {image, x, y, turns} = photo;
+  const ratio = side / cropPixels(photo);
+  ctx.save();
+  ctx.translate(cx + x * side, cy + y * side);
+  ctx.rotate(turns * Math.PI / 2);
+  ctx.scale(ratio, ratio);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
+  ctx.restore();
+}
+
+function drawCrop() {
+  const photo = photos[active];
+  if (!photo) return;
+  const ctx = cropContext;
+  if (!ctx || ctx.isContextLost?.()) {
+    $('error').textContent = 'The crop editor is unavailable. Open this HTML file in a new browser tab.';
+    return;
+  }
+  const {width, height} = crop.getBoundingClientRect();
+  if (!width || !height) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(width * dpr), h = Math.round(height * dpr);
+  if (crop.width !== w || crop.height !== h) { crop.width = w; crop.height = h; }
+  const side = Math.min(w, h) * .84, x = (w - side) / 2, y = (h - side) / 2;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, w, h);
+  paintPhoto(ctx, photo, w / 2, h / 2, side);
+  ctx.save();
+  ctx.fillStyle = 'black';
+  ctx.globalAlpha = .62;
+  ctx.beginPath();
+  ctx.rect(0, 0, w, h);
+  ctx.rect(x, y, side, side);
+  ctx.fill('evenodd');
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = dpr;
+  ctx.globalAlpha = .38;
+  ctx.beginPath();
+  for (const at of [side / 3, side * 2 / 3]) {
+    ctx.moveTo(x + at, y); ctx.lineTo(x + at, y + side);
+    ctx.moveTo(x, y + at); ctx.lineTo(x + side, y + at);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.strokeRect(x, y, side, side);
+  ctx.lineWidth = 3 * dpr;
+  ctx.beginPath();
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+    const a = (w + dx * side) / 2, b = (h + dy * side) / 2;
+    ctx.moveTo(a - dx * 16 * dpr, b); ctx.lineTo(a, b); ctx.lineTo(a, b - dy * 16 * dpr);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMarks(ctx, plan, index) {
+  const {side, positions, cols, rows, width, height, horizontal, vertical} = plan;
+  const {x, y} = positions[index];
+  // Leave 8 px clear of every photo, including its neighbors in a tight grid.
+  const left = index % cols === 0 ? x : horizontal.space / 2;
+  const right = (index + 1) % cols === 0 ? width - x - side : horizontal.space / 2;
+  const top = index < cols ? y : vertical.space / 2;
+  const bottom = index >= cols * (rows - 1) ? height - y - side : vertical.space / 2;
+  ctx.fillStyle = 'black';
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+    const a = x + (dx > 0 ? side : 0), b = y + (dy > 0 ? side : 0);
+    if ((dx < 0 ? left : right) >= markExtent)
+      ctx.fillRect(a + dx * 8, b - 1, dx * (markExtent - 8), 2);
+    if ((dy < 0 ? top : bottom) >= markExtent)
+      ctx.fillRect(a - 1, b + dy * 8, 2, dy * (markExtent - 8));
+  }
+}
+
+function placeholder(ctx, side, index) {
+  ctx.fillStyle = 'black';
+  ctx.globalAlpha = .035;
+  ctx.fillRect(0, 0, side, side);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = -side; i < side; i += 40) {
+    ctx.moveTo(i, side); ctx.lineTo(i + side, 0);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = .16;
+  ctx.strokeRect(0, 0, side, side);
+  ctx.translate(side / 2, side / 2);
+  ctx.globalAlpha = .54;
+  ctx.font = `500 ${side * .085}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(different ? `Photo ${index + 1}` : 'Photo', 0, 0);
+}
+
+function drawSheet(plan = layout()) {
+  if (plan.error) return false;
+  const {width, height, side, positions} = plan;
+  if (sheet.width !== width || sheet.height !== height) {
+    // Avoid allocating an oversized intermediate canvas when switching orientation.
+    sheet.width = 1;
+    sheet.height = height;
+    sheet.width = width;
+  }
+  const ctx = sheetContext;
+  if (!ctx || ctx.isContextLost?.()) {
+    $('saveError').textContent = 'The print canvas is unavailable. Open this HTML file in a new browser tab.';
+    $('save').disabled = true;
+    return false;
+  }
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  positions.forEach(({x, y}, index) => {
+    const slot = different ? index : 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.rect(0, 0, side, side);
+    ctx.clip();
+    if (photos[slot]) paintPhoto(ctx, photos[slot], side / 2, side / 2, side);
+    else placeholder(ctx, side, slot);
+    ctx.restore();
+  });
+  if ($('marks').checked) positions.forEach((_, index) => drawMarks(ctx, plan, index));
+  return true;
+}
+
+function rangeFill(input) {
+  const percent = 100 * (input.valueAsNumber - input.min) / (input.max - input.min);
+  input.style.setProperty('--fill', `${percent}%`);
+  input.setAttribute('aria-valuetext', input.value + '%');
+}
+
+function refresh() {
+  if (frameRequest) return;
+  frameRequest = requestAnimationFrame(() => {
+    frameRequest = 0;
+    const plan = layout();
+    const {width, height, side, nominal, count, capacity, cols, rows, error} = plan;
+    if (count && active >= count) {
+      active = count - 1;
+      pointers.clear();
+    }
+    updateEditor(plan);
+    const photo = photos[active];
+    zoom.value = Math.round((photo?.zoom || 1) * 100);
+    $('zoomValue').value = zoom.value + '%';
+    $('out').disabled = !photo || photo.zoom <= 1;
+    $('in').disabled = !photo || photo.zoom >= Number(zoom.max) / 100;
+    rangeFill(zoom);
+    if (photo) {
+      const pixels = Math.floor(cropPixels(photo));
+      $('dimensions').textContent = `${pixels} × ${pixels} px`;
+    }
+    $('fitError').textContent = error || '';
+    $('expand').disabled = sheet.hidden = $('caption').hidden = !!error;
+    $('noPreview').hidden = !error;
+    $('save').disabled = !ready(plan);
+    quantity.max = capacity;
+    $('fill').disabled = !quantity.value && !quantity.validity.badInput;
+    const edge = !error && (plan.horizontal.start === 0 || plan.vertical.start === 0);
+    $('countInfo').textContent = error ? error :
+      `${capacity === 1 ? '1 print' : `${count} of ${capacity} prints · ${cols} × ${rows} grid`}${edge ? ' · Borderless' : ''}`;
+    const low = photos.flatMap((p, i) => p && i < (different ? count : 1) && cropPixels(p) < nominal
+      ? [i + 1] : []);
+    $('warning').textContent = !error && low.length
+      ? `Low resolution${different && count > 1 ? ' in photo' + (low.length > 1 ? 's ' : ' ') + low.join(', ') : ''}: below ${nominal} × ${nominal} px (300 DPI). Zoom out or use a larger photo.` : '';
+    rangeFill(scale);
+    $('scaleValue').value = scale.value + '%';
+    $('down').disabled = scale.value === scale.min;
+    $('up').disabled = scale.value === scale.max;
+    const printedSide = +(side * unitsPerInch(squareUnit) / dpi).toFixed(squareUnit.value === 'mm' ? 1 : 3);
+    $('size').textContent = error ? '' : `${printedSide} × ${printedSide} ${squareUnit.value}`;
+    $('sheetSize').textContent = `${$('paperWidth').value} × ${$('paperHeight').value} ${paperUnit.value}`;
+    $('pixels').textContent = `${width} × ${height} px`;
+    drawSheet(plan);
+    drawCrop();
+  });
+}
+
+function updateEditor({count}) {
+  const photo = photos[active];
+  const multiple = different && count > 1;
+  $('modes').hidden = count === 1;
+  $('same').setAttribute('aria-pressed', !different);
+  $('different').setAttribute('aria-pressed', different);
+  $('slots').hidden = !multiple;
+  $('slot').max = count;
+  if (document.activeElement !== $('slot')) $('slot').value = active + 1;
+  $('slotTotal').textContent = `of ${count}`;
+  $('progress').textContent = `${photos.slice(0, count).filter(Boolean).length} of ${count} loaded`;
+  $('previous').disabled = loading || active === 0;
+  $('next').disabled = loading || active >= count - 1;
+  sheet.classList.toggle('chooseSlot', multiple);
+  picker.multiple = multiple;
+  $('dropTitle').textContent = multiple ? `Add photo ${active + 1}` : 'Drop a photo here';
+  $('browse').lastChild.textContent = multiple && active < count - 1 ? 'Choose photos' : 'Choose photo';
+  $('empty').hidden = !!photo;
+  crop.hidden = $('fileBar').hidden = $('hint').hidden = !photo;
+  $('filename').textContent = $('filename').title = photo?.name || '';
+  $('loading').hidden = !loading;
+  for (const id of ['same','different','slot','replace','browse']) $(id).disabled = loading;
+  $('controls').disabled = !photo || loading;
+}
+
+function selectSlot(index) {
+  if (loading) return;
+  pointers.clear();
+  active = index;
+  $('error').textContent = '';
+  refresh();
+}
+$('same').onclick = () => { different = false; selectSlot(0); };
+$('different').onclick = () => { different = true; selectSlot(0); };
+$('previous').onclick = () => selectSlot(Math.max(0, active - 1));
+$('next').onclick = () => selectSlot(Math.min(active + 1, Number($('slot').max) - 1));
+$('slot').onchange = () => {
+  const input = $('slot');
+  if (input.value && input.validity.valid) selectSlot(input.valueAsNumber - 1);
+  input.value = active + 1;
+};
+quantity.oninput = refresh;
+$('fill').onclick = () => { quantity.value = ''; refresh(); };
+sheet.onclick = event => {
+  if (!different || loading) return;
+  const rect = sheet.getBoundingClientRect(), {side, positions} = layout();
+  if (!positions) return;
+  const px = (event.clientX - rect.left) * sheet.width / rect.width;
+  const py = (event.clientY - rect.top) * sheet.height / rect.height;
+  const index = positions.findIndex(({x, y}) => px >= x && px < x + side && py >= y && py < y + side);
+  if (index !== -1) selectSlot(index);
+};
+
+function decode(blob) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(blob);
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not decode this image.')); };
+    image.src = url;
+  });
+}
+
+async function heicDecoder() {
+  if (window.heic2any) return window.heic2any;
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+    script.integrity = 'sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL';
+    script.crossOrigin = 'anonymous';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('The HEIC converter couldn’t load. Check your connection or use a JPEG.'));
+    document.head.append(script);
+  });
+  return window.heic2any;
+}
+
+async function openPhoto(file) {
+  const heic = /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type);
+  if (!heic && !/\.(jpe?g|png|webp)$/i.test(file.name) && !/^image\/(jpeg|png|webp)$/i.test(file.type))
+    throw new Error('Choose a JPG, PNG, WebP, HEIC or HEIF photo.');
+  let image;
+  try {
+    image = await decode(file);
+  } catch (error) {
+    if (!heic) throw error;
+    $('loading').textContent = 'Converting HEIC…';
+    const convert = await heicDecoder();
+    try {
+      const result = await convert({blob: file, toType: 'image/jpeg', quality: 1});
+      image = await decode(Array.isArray(result) ? result[0] : result);
+    } catch (cause) {
+      throw new Error('This HEIC file couldn’t be converted. Save it as a JPEG or PNG and try again.', {cause});
+    }
+  }
+  return {image, name: file.name, x: 0, y: 0, turns: 0, zoom: 1};
+}
+
+async function loadFiles(files) {
+  if (loading || !files.length) return;
+  const {count} = layout();
+  const start = active;
+  if (files.length > 1 && (!different || files.length > count - start)) {
+    $('error').textContent = count < 2 ? 'This layout takes one photo.' : !different
+      ? 'Switch to Different photos to add multiple files.'
+      : `Only ${count - start} spaces remain from photo ${start + 1}. Select an earlier space or choose fewer photos.`;
+    return;
+  }
+  $('error').textContent = '';
+  loading = true;
+  pointers.clear();
+  refresh();
+  const loaded = [];
+  try {
+    for (const file of files) {
+      $('loading').textContent = 'Opening photo…';
+      loaded.push(await openPhoto(file));
+    }
+    loaded.forEach((photo, i) => { photos[start + i] = photo; });
+    active = start;
+  } catch (error) {
+    $('error').textContent = `${files[loaded.length].name}: ${error.message}`;
+  } finally {
+    loading = false;
+    refresh();
+  }
+}
+$('empty').onclick = $('replace').onclick = () => { if (!loading) picker.click(); };
+picker.onchange = () => { loadFiles([...picker.files]); picker.value = ''; };
+window.addEventListener('dragover', event => {
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  if (!loading) stage.classList.add('drag');
+});
+window.addEventListener('dragleave', event => { if (!event.relatedTarget) stage.classList.remove('drag'); });
+window.addEventListener('drop', event => {
+  event.preventDefault();
+  stage.classList.remove('drag');
+  if (!$('large').open && !$('guide').open) loadFiles([...event.dataTransfer.files]);
+});
+
+// Keep the source point under the cursor or fingers fixed while zooming.
+function transform(factor, from = {x: 0, y: 0}, to = from) {
+  const photo = photos[active];
+  if (!photo || loading) return;
+  const next = clamp(factor, 1, Number(zoom.max) / 100);
+  photo.x = to.x + (photo.x - from.x) * next / photo.zoom;
+  photo.y = to.y + (photo.y - from.y) * next / photo.zoom;
+  photo.zoom = next;
+  constrain(photo);
+  refresh();
+}
+function point(event) {
+  const r = crop.getBoundingClientRect(), side = .84 * Math.min(r.width, r.height);
+  return {x: (event.clientX - r.left - r.width / 2) / side, y: (event.clientY - r.top - r.height / 2) / side};
+}
+function gesture() {
+  const [a, b] = pointers.values();
+  if (!b) return {...a, distance: 1};
+  return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y)};
+}
+crop.onpointerdown = event => {
+  if (event.button !== 0 || pointers.size >= 2 || loading) return;
+  crop.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, point(event));
+};
+crop.onpointermove = event => {
+  if (!pointers.has(event.pointerId)) return;
+  const before = gesture();
+  pointers.set(event.pointerId, point(event));
+  const after = gesture();
+  transform(photos[active].zoom * (before.distance ? after.distance / before.distance : 1), before, after);
+};
+crop.onpointerup = crop.onpointercancel = crop.onlostpointercapture = event => pointers.delete(event.pointerId);
+crop.addEventListener('wheel', event => {
+  event.preventDefault();
+  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? crop.clientHeight : 1);
+  transform(photos[active].zoom * Math.exp(-delta * (event.ctrlKey ? .01 : .002)), point(event));
+}, {passive: false});
+crop.onkeydown = event => {
+  const dir = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+  if (!dir) return;
+  event.preventDefault();
+  const step = event.shiftKey ? .05 : .005;
+  transform(photos[active].zoom, {x: 0, y: 0}, {x: dir[0] * step, y: dir[1] * step});
+};
+zoom.oninput = () => transform(zoom.valueAsNumber / 100);
+$('out').onclick = () => transform(photos[active].zoom - .1);
+$('in').onclick = () => transform(photos[active].zoom + .1);
+$('rotate').onclick = () => {
+  const p = photos[active];
+  p.turns = (p.turns + 1) % 4;
+  [p.x, p.y] = [-p.y, p.x];
+  constrain(p);
+  refresh();
+};
+$('reset').onclick = () => {
+  Object.assign(photos[active], {x: 0, y: 0, turns: 0, zoom: 1});
+  refresh();
+};
+scale.oninput = $('marks').onchange = refresh;
+$('down').onclick = () => { scale.stepDown(); refresh(); };
+$('up').onclick = () => { scale.stepUp(); refresh(); };
+$('guideButton').onclick = $('help').onclick = () => $('guide').showModal();
+$('expand').onclick = () => {
+  if (!drawSheet()) return;
+  const ctx = prepareCanvas('proof');
+  if (!ctx) {
+    $('saveError').textContent = 'The enlarged preview is unavailable. The print sheet is still ready to view above.';
+    return;
+  }
+  ctx.canvas.width = 1;
+  ctx.canvas.height = sheet.height;
+  ctx.canvas.width = sheet.width;
+  ctx.drawImage(sheet, 0, 0);
+  $('large').showModal();
+};
+$('large').onclose = () => { $('proof').width = 1; };
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+}
+
+// Canvas JPEG encoders typically tag images as 96 DPI. Set JFIF density without re-encoding.
+async function printJPEG() {
+  const blob = await new Promise(resolve => sheet.toBlob(resolve, 'image/jpeg', .95));
+  if (!blob || blob.type !== 'image/jpeg') throw new Error('This browser could not encode the JPEG.');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes[2] === 255 && bytes[3] === 224 && String.fromCharCode(...bytes.slice(6, 11)) === 'JFIF\0') {
+    bytes.set([1, 1, 44, 1, 44], 13);
+    return new Blob([bytes], {type: blob.type});
+  }
+  const jfif = new Uint8Array([255,224,0,16,74,70,73,70,0,1,1,1,1,44,1,44,0,0]);
+  return new Blob([bytes.slice(0, 2), jfif, bytes.slice(2)], {type: blob.type});
+}
+$('save').onclick = async () => {
+  if (!ready()) return;
+  saving = $('save').disabled = true;
+  $('saveError').textContent = '';
+  try {
+    if (!drawSheet()) return;
+    const link = document.createElement('a');
+    const paper = `${$('paperWidth').value}x${$('paperHeight').value}${paperUnit.value}`;
+    const count = layout().count;
+    link.download = `Squareprint-${paper}-${$('squareSize').value}${squareUnit.value}-${count}print${count === 1 ? '' : 's'}-${scale.value}pct.jpg`;
+    link.href = URL.createObjectURL(await printJPEG());
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  } catch (error) {
+    $('saveError').textContent = `Download failed. ${error.message}`;
+  } finally {
+    saving = false;
+    $('save').disabled = !ready();
+  }
+};
+new ResizeObserver(refresh).observe(stage);
+window.addEventListener('resize', refresh);
+refresh();
+</script>
+</body>
+</html>
