@@ -459,7 +459,7 @@ function prepareCanvas(id) {
 const cropContext = prepareCanvas('crop'), sheetContext = prepareCanvas('sheet');
 const crop = $('crop'), sheet = $('sheet'), stage = $('stage'), picker = $('picker');
 const zoom = $('zoom'), scale = $('scale'), quantity = $('quantity');
-const dpi = 300, gap = 48, markExtent = 20;
+const dpi = 300, gap = 48, markInset = 8, markExtent = 20;
 const squareUnit = $('squareUnit'), paperUnit = $('paperUnit');
 const unitsPerInch = unit => unit.value === 'mm' ? 25.4 : 1;
 // Store unrounded inches so switching units never changes the pixel geometry.
@@ -626,20 +626,23 @@ function drawCrop() {
 }
 
 function drawMarks(ctx, plan, index) {
-  const {side, positions, cols, rows, width, height, horizontal, vertical} = plan;
+  const {side, positions, cols, width, height, horizontal, vertical} = plan;
   const {x, y} = positions[index];
-  // Leave 8 px clear of every photo, including its neighbors in a tight grid.
-  const left = index % cols === 0 ? x : horizontal.space / 2;
-  const right = (index + 1) % cols === 0 ? width - x - side : horizontal.space / 2;
+  const firstCol = index % cols === 0, lastCol = (index + 1) % cols === 0;
+  const left = firstCol ? x : horizontal.space / 2;
   const top = index < cols ? y : vertical.space / 2;
-  const bottom = index >= cols * (rows - 1) ? height - y - side : vertical.space / 2;
   ctx.fillStyle = 'black';
   for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
     const a = x + (dx > 0 ? side : 0), b = y + (dy > 0 ? side : 0);
+    // Marks straddle the cut line, so an empty last-row cell can still have a neighbor across one corner.
+    const aboveRight = dy < 0 && vertical.space <= markInset && positions[index - cols + 1];
+    const belowLeft = dx < 0 && !firstCol && horizontal.space <= markInset && positions[index + cols - 1];
+    const right = !lastCol && (positions[index + 1] || aboveRight) ? horizontal.space / 2 : width - x - side;
+    const bottom = positions[index + cols] || belowLeft ? vertical.space / 2 : height - y - side;
     if ((dx < 0 ? left : right) >= markExtent)
-      ctx.fillRect(a + dx * 8, b - 1, dx * (markExtent - 8), 2);
+      ctx.fillRect(a + dx * markInset, b - 1, dx * (markExtent - markInset), 2);
     if ((dy < 0 ? top : bottom) >= markExtent)
-      ctx.fillRect(a - 1, b + dy * 8, 2, dy * (markExtent - 8));
+      ctx.fillRect(a - 1, b + dy * markInset, 2, dy * (markExtent - markInset));
   }
 }
 
