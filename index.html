@@ -815,17 +815,17 @@ function decode(blob) {
 }
 
 async function heicDecoder() {
-  if (window.heic2any) return window.heic2any;
+  if (window.HeicTo) return window.HeicTo;
   await new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-    script.integrity = 'sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL';
+    script.src = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
+    script.integrity = 'sha384-f0j56i/85T2+bZ9Y5sSaw7lvxHImEr3LuncAm2tNkfvJdhfcNBPj7ES//QWvXCYC';
     script.crossOrigin = 'anonymous';
     script.onload = resolve;
     script.onerror = () => reject(new Error('The HEIC converter couldn’t load. Check your connection or use a JPEG.'));
     document.head.append(script);
   });
-  return window.heic2any;
+  return window.HeicTo;
 }
 
 async function openPhoto(file) {
@@ -840,8 +840,7 @@ async function openPhoto(file) {
     $('loading').textContent = 'Converting HEIC…';
     const convert = await heicDecoder();
     try {
-      const result = await convert({blob: file, toType: 'image/jpeg', quality: 1});
-      image = await decode(Array.isArray(result) ? result[0] : result);
+      image = await decode(await convert({blob: file, type: 'image/jpeg', quality: 1}));
     } catch (cause) {
       throw new Error('This HEIC file couldn’t be converted. Save it as a JPEG or PNG and try again.', {cause});
     }
